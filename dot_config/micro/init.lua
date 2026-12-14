@@ -1,3 +1,31 @@
+local fs = import("os")
+local time = import("time")
+
+local config = import("micro/config")
+local filepath = import("filepath")
+local stateDir = filepath.Join(config.ConfigDir, "buffers")
+
+function preinit()
+    local entries, err = fs.ReadDir(stateDir)
+    if err ~= nil then
+        if fs.IsNotExist(err) then return end
+        error(err)
+    end
+
+    for _, entry in entries() do
+        if not entry:IsDir() then
+            local path = stateDir .. "/" .. entry:Name()
+            local info, statErr = fs.Stat(path)
+            if statErr ~= nil then error(statErr) end
+
+            if time.Since(info:ModTime()) > 60 * 24 * time.Hour then
+                local removeErr = fs.Remove(path)
+                if removeErr ~= nil then error(removeErr) end
+            end
+        end
+    end
+end
+
 local shell = import("micro/shell")
 local config = import("micro/config")
 
