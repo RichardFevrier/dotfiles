@@ -4,7 +4,7 @@
 set -e
 
 if [ $# -eq 0 ]; then
-    echo "Usage: $0 <image> [other options]"
+    echo "Usage: $0 <image> [podman options] [-- container args]"
     exit 1
 fi
 
@@ -47,23 +47,28 @@ else
     done
 fi
 
-PODMAN_ARGS=""
-CONTAINER_ARGS=""
-found_sep=0
-for arg in "$@"; do
-    if [ "$arg" = "--" ]; then
-        found_sep=1
+# Rebuild the argument list without ever flattening it into a string,
+# so every argument (including multi-line ones) keeps its exact quoting:
+#   <podman options> --name NAME IMAGE <container args>
+# Each argument is taken off the front and re-appended in order; the
+# "--name NAME IMAGE" part is injected where "--" was.
+count=$#
+sep_found=0
+while [ "$count" -gt 0 ]; do
+    arg="$1"
+    shift
+    count=$((count - 1))
+    if [ "$sep_found" -eq 0 ] && [ "$arg" = "--" ]; then
+        sep_found=1
+        set -- "$@" --name "$FINAL_NAME" "$IMAGE_ARG"
         continue
     fi
-    if [ $found_sep -eq 0 ]; then
-        PODMAN_ARGS="$PODMAN_ARGS $arg"
-    else
-        CONTAINER_ARGS="$CONTAINER_ARGS $arg"
-    fi
+    set -- "$@" "$arg"
 done
 
-if [ -z "$CONTAINER_ARGS" ]; then
-    exec podman run $PODMAN_ARGS --name "$FINAL_NAME" "$IMAGE_ARG"
-else
-    exec podman run $PODMAN_ARGS --name "$FINAL_NAME" "$IMAGE_ARG" $CONTAINER_ARGS
+# No "--" given: there are no container args, so name + image go last
+if [ "$sep_found" -eq 0 ]; then
+    set -- "$@" --name "$FINAL_NAME" "$IMAGE_ARG"
 fi
+
+exec podman run "$@"
