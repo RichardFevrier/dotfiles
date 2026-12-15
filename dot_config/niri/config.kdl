@@ -90,7 +90,7 @@ binds {
     Mod+T                   { spawn "wezterm"; }
     Mod+W                   { spawn "flatpak" "run" "org.mozilla.firefox"; }
 
-    Mod+Space               { spawn "walker"; }
+    Mod+Space               { spawn "sh" "-c" "nc -U /run/user/1000/walker/walker.sock"; }
 
     XF86AudioRaiseVolume    { spawn "swayosd-client" "--output-volume" "raise"; }
     XF86AudioLowerVolume    { spawn "swayosd-client" "--output-volume" "lower"; }
@@ -152,6 +152,6 @@ spawn-at-startup "swaybg" "--image" "/home/richard/Pictures/Wallpapers/3440x1440
 spawn-at-startup "swaync"
 spawn-at-startup "swayosd-server"
 spawn-at-startup "elephant"
-spawn-at-startup "walker --gapplication-service"
+spawn-at-startup "sh" "-c" "sleep 2 && walker --gapplication-service"
 
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png" // can't use $XDG_PICTURES_DIR see: https://github.com/YaLTeR/niri/issues/1842
