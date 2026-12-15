@@ -2,25 +2,29 @@
   pkgs,
   flatpaks,
   globalScripts,
+  hostName,
 }:
 
 let
-  systemInitScript = pkgs.writeShellApplication "system-init" ''
-    set -euo pipefail
+  systemInitScript = pkgs.writeShellApplication {
+    name = "system-init";
+    text = ''
+      set -euo pipefail
 
-    ### Flatpak
+      ### Flatpak
 
-    ${pkgs.flatpak}/bin/flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      ${pkgs.flatpak}/bin/flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
-    desired="${flatpaks}"
-    installed="''$(${pkgs.flatpak}/bin/flatpak list --app --columns=app,ref,origin | tail -n +1)"
+      desired="${flatpaks}"
+      installed="''$(${pkgs.flatpak}/bin/flatpak list --app --columns=app,ref,origin | tail -n +1)"
 
-    while IFS= read -r app; do
-      if [[ ! "''$installed" == *"''$app"* ]]; then
-        ${pkgs.flatpak}/bin/flatpak install --system --noninteractive flathub "''$app"
-      fi
-    done <<< "''$desired"
-  '';
+      while IFS= read -r app; do
+        if [[ ! "''$installed" == *"''$app"* ]]; then
+          ${pkgs.flatpak}/bin/flatpak install --system --noninteractive flathub "''$app"
+        fi
+      done <<< "''$desired"
+    '';
+  };
 
   systemInitService = {
     unitConfig = {
@@ -31,13 +35,16 @@ let
     };
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = systemInitScript;
-      ExecStartPost = pkgs.writeShellApplication "system-init-post" ''
-        set -euo pipefail
+      ExecStart = "${systemInitScript}/bin/system-init";
+      ExecStartPost = "${pkgs.writeShellApplication {
+        name = "system-init-post";
+        text = ''
+          set -euo pipefail
 
-        ${pkgs.findutils}/bin/find /var/ -maxdepth 1 -type f -name 'system-init-hash-*' -exec ${pkgs.coreutils}/bin/rm -f {} +
-        ${pkgs.coreutils}/bin/touch /var/system-init-hash-${builtins.hashString "sha256" (toString systemInitScript)}
-      '';
+          ${pkgs.findutils}/bin/find /var/ -maxdepth 1 -type f -name 'system-init-hash-*' -exec ${pkgs.coreutils}/bin/rm -f {} +
+          ${pkgs.coreutils}/bin/touch /var/system-init-hash-${builtins.hashString "sha256" (toString systemInitScript)}
+        '';
+      }}/bin/system-init-post";
     };
     wantedBy = [ "multi-user.target" ];
   };
@@ -51,7 +58,19 @@ let
     serviceConfig = {
       Type = "oneshot";
       ExecStart = [
-        "${globalScripts.nixGcCleanup} /nix/var/nix/profiles/system"
+        "${pkgs.writeShellApplication {
+          name = "system-upgrade";
+          text = ''
+            set -euo pipefail
+
+            ${pkgs.nix}/bin/nix flake update --flake /etc/nixos
+
+            rebuild=$(${pkgs.nix}/bin/nix build --print-out-paths --no-link --print-build-logs '/etc/nixos#nixosConfigurations."${hostName}".config.system.build.nixos-rebuild')
+
+            "$rebuild/bin/nixos-rebuild" switch --flake /etc/nixos
+          '';
+        }}/bin/system-upgrade"
+        "${globalScripts.nixGcCleanup}/bin/nix-gc-cleanup /nix/var/nix/profiles/system"
         "${pkgs.nix}/bin/nix-collect-garbage"
       ];
     };
@@ -62,7 +81,7 @@ let
       Description = "system weekly timer";
     };
     timerConfig = {
-      OnCalendar = "Sun 00:00";
+      OnCalendar = "Sat 00:00";
       Persistent = true;
     };
     wantedBy = [ "timers.target" ];
@@ -76,13 +95,16 @@ let
     };
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = pkgs.writeShellApplication "system-midnight" ''
-        set -euo pipefail
+      ExecStart = "${pkgs.writeShellApplication {
+        name = "system-midnight";
+        text = ''
+          set -euo pipefail
 
-        ### Flatpak
+          ### Flatpak
 
-        ${pkgs.flatpak}/bin/flatpak update --assumeyes --noninteractive --system
-      '';
+          ${pkgs.flatpak}/bin/flatpak update --assumeyes --noninteractive --system
+        '';
+      }}/bin/system-midnight";
     };
   };
 
@@ -96,6 +118,7 @@ let
     };
     wantedBy = [ "timers.target" ];
   };
+
 in
 {
   inherit

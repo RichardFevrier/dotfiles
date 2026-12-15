@@ -7,26 +7,25 @@
 
 let
   flatpaks = ''
-    app.fotema.Fotema
-    codes.loers.Karlender
     com.bitwarden.desktop
-    com.dropbox.Client
-    com.github.PintaProject.Pinta
-    com.github.tchx84.Flatseal
+    org.gnome.Calendar
+    org.cryptomator.Cryptomator
     com.github.wwmm.easyeffects
-    com.vscodium.codium
-    info.febvre.Komikku
+    org.mozilla.firefox
+    com.github.tchx84.Flatseal
+    org.pipewire.Helvum
+    org.gnome.Loupe
+    com.github.PintaProject.Pinta
     io.github.alainm23.planify
     it.mijorus.smile
-    org.cryptomator.Cryptomator
-    org.gnome.Loupe
-    org.libreoffice.LibreOffice
-    org.mozilla.firefox
     org.mozilla.Thunderbird
-    org.pipewire.Helvum
+    com.vscodium.codium
   '';
   globalScripts = import ./global-scripts.nix { inherit pkgs; };
-  systemScripts = import ./system-scripts.nix { inherit pkgs flatpaks globalScripts; };
+  systemScripts = import ./system-scripts.nix {
+    inherit pkgs flatpaks globalScripts;
+    hostName = config.networking.hostName;
+  };
 in
 {
   boot = {
@@ -149,17 +148,6 @@ in
 
   system = {
     stateVersion = "25.05";
-    autoUpgrade = {
-      enable = true;
-      persistent = true;
-      dates = "Sat 00:00";
-      randomizedDelaySec = "30min";
-      flake = "/etc/nixos";
-      flags = [
-        "--recreate-lock-file"
-        "-L"
-      ];
-    };
   };
 
   environment = {
@@ -168,26 +156,27 @@ in
       image/jpeg=org.gnome.Loupe.desktop
       image/png=org.gnome.Loupe.desktop
       text/html=org.mozilla.firefox.desktop
-      video/mp4=mpv.desktop
       x-scheme-handler/http=org.mozilla.firefox.desktop
       x-scheme-handler/https=org.mozilla.firefox.desktop
     '';
+    # video/mp4=mpv.desktop
     systemPackages = with pkgs; [
       _7zz
       adwaita-icon-theme
       apple-cursor
-      bat
+      bat # optional fzf dependency
       bazaar
       bottom
-      chafa
+      chafa # optional fzf dependency
       chezmoi
       delta
       devenv
       distrobox
       elephant # walker dependency
       eza
-      fd
-      ffmpegthumbnailer
+      fd # fzf dependency
+      ffmpegthumbnailer # optional fzf dependency
+      file # fzf dependency
       fzf
       gexiv2_0_10 # nautilus-media-columns dependency
       git
@@ -212,7 +201,7 @@ in
       qemu
       rclone
       resources
-      ripgrep
+      ripgrep # fzf dependency
       rnr
       sbctl
       slirp4netns
@@ -220,18 +209,19 @@ in
       swaybg
       swaynotificationcenter
       swayosd
-      tree
+      tree # fzf dependency
       tree-sitter
-      uutils-coreutils-noprefix
+      uutils-coreutils-noprefix # fzf dependency
       vivid
       walker
       wezterm
-      wl-clipboard-rs
+      wl-clipboard-rs # fzf dependency
       xwayland-satellite
       yazi
       zellij
     ];
     sessionVariables = {
+      TZ = "Europe/Paris";
       NAUTILUS_4_EXTENSION_DIR = "/run/current-system/sw/lib/nautilus/extensions-4"; # nautilus-media-columns dependency
       GST_PLUGIN_SYSTEM_PATH_1_0 = "/run/current-system/sw/lib/gstreamer-1.0"; # nautilus-media-columns dependency
     };
@@ -248,6 +238,7 @@ in
   services = {
     displayManager.ly.enable = true;
     flatpak.enable = true;
+    gnome.evolution-data-server.enable = true; # org.gnome.Calendar dependency
     gnome.gnome-keyring.enable = true;
     gnome.sushi.enable = true;
     gvfs.enable = true;
@@ -338,7 +329,6 @@ in
         timers."${username}-midnight" = userScripts.userMidnightTimer;
       };
     };
-
 
   systemd = {
     services = {
