@@ -9,26 +9,15 @@ end
 config.color_scheme = "dobri_next_a00_black"
 config.font = wezterm.font {
     family = "FiraCode Nerd Font",
-    harfbuzz_features = { "cv02", "cv29", "ss01", "ss03", "ss05" },
-    weight = 400
 }
-{{ if eq .chezmoi.os "darwin" -}}
-config.font_size = 14.5
-{{- else if eq .chezmoi.os "linux" -}}
-config.font_size = 10.5
-config.freetype_load_target = "Light"
-{{- end }}
-config.line_height = 1.22
-config.front_end = "WebGpu"
-config.enable_scroll_bar = true
-config.mouse_wheel_scrolls_tabs = false
-config.scrollback_lines = 100000
 config.warn_about_missing_glyphs = false
+config.enable_scroll_bar = true
+config.scrollback_lines = 100000
+config.mouse_wheel_scrolls_tabs = false
 {{ if eq .chezmoi.os "linux" -}}
-config.window_decorations = "NONE"
-config.mux_enable_ssh_agent = false
+config.mux_enable_ssh_agent = false -- using bitwarden SSH agent
 {{- end }}
-config.check_for_updates = false
+config.check_for_updates = false -- using nix store
 
 config.disable_default_key_bindings = true
 config.keys = {
