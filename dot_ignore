@@ -14,6 +14,7 @@ flash-attention
 .flipper
 .git
 go
+.go
 .goenv
 .*history
 .local

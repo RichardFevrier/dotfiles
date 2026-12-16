@@ -13,10 +13,11 @@ end)
 function M:entry()
 	ya.emit("escape", { visual = true })
 
-	local _permit = ya.hide()
+	local permit = ui.hide()
 	local cwd, selected = state()
 
 	local output, err = M.run_with(cwd, selected)
+	permit:drop()
 	if not output then
 		return ya.notify { title = "Fzf", content = tostring(err), timeout = 5, level = "error" }
 	end
@@ -34,7 +35,7 @@ end
 function M.run_with(cwd, selected)
     local child, err = Command("fish")
         :arg("-c")
-        :arg("f --yazi=")
+        :arg("f")
 		:cwd(tostring(cwd))
 		:stdin(#selected > 0 and Command.PIPED or Command.INHERIT)
 		:stdout(Command.PIPED)
