@@ -4,12 +4,17 @@ show_hidden = true
 linemode = "mtime"
 sort_by = "natural"
 
-# [opener]
+[opener]
+play = [
+	{ run = "mpv %s", orphan = true, for = "unix" },
+]
+
 # delta = [
 # 	{ run = 'delta "$1" "$2"', desc = "Delta", for = "unix"  },
 # ]
 #
-# [open]
-# prepend_rules = [
+[open]
+prepend_rules = [
+    { mime = "video/*", use = "play" },
 # 	{ mime = "text/*", use = "delta" },
-# ]
+]
