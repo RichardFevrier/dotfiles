@@ -24,7 +24,8 @@ keymap = [
     # { on = "<C-C>",     run = "unyank",                             desc = "Cancel the yank status" },
 	# { on = "<C-S-c>",   run = "unyank",                             desc = "Cancel the yank status" },
     { on = "<C-v>",     run = "paste",                              desc = "Paste yanked files" },
-	# { on = "<C-V>",     run = "paste --force",                      desc = "Paste yanked files (overwrite if the destination exists)" },
+	{ on = "<S-v>",     run = "paste --force",                      desc = "Paste yanked files (overwrite if the destination exists)" },
+
 	{ on = "<Delete>",  run = "remove",                             desc = "Trash selected files" },
 	{ on = "<C-n>",     run = 'create',                             desc = "Create a file or directory. Ends with / (Unix) or \\ (Windows) for directories." },
 	{ on = "<C-r>",     run = "rename --cursor=before_ext",         desc = "Rename selected file(s)" },
@@ -37,6 +38,8 @@ keymap = [
 
 	# { on = "<C-d>",     run = "plugin delta",                       desc = "Compare selected files" },
 	{ on = "<C-g>",     run = "plugin lazygit",                     desc = "Run lazygit" },
+
+    # { on = "S-v",       run = 'shell -- mkdir -p "$(wl-paste)"',    desc = "Create directory from clipboard" },
 ]
 
 # [input]

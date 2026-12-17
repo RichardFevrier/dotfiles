@@ -15,12 +15,12 @@ hash = "31bd1e023226858a6dbb683b54eff1ba"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:toggle-pane"
-rev = "a2dbdf0"
+rev = "8fcb469"
 hash = "5b2fbef7d1513ce38ff72623a071a5e"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "a2dbdf0"
+rev = "8fcb469"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [flavor]
