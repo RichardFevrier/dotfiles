@@ -1,11 +1,76 @@
 if command -q fzf
 
+    function __f_log_compute_time
+        set --local log_file "$HOME/.local/state/f-rg-fd.log"
+        mkdir -p (dirname $log_file)
+
+        set --local root $PWD
+        set --local tab (printf '\t')
+        set --local rows ""
+
+        set --local t0 (date +%s%N)
+        fd --regex --absolute-path --color never -- . $root > /dev/null 2> /dev/null
+        set --local t1 (date +%s%N)
+        set --local fd_ms (math "(round(($t1 - $t0) / 1000000))")
+
+        set --local t0 (date +%s%N)
+        rg --no-binary -S --follow --no-heading --line-number --column --no-messages --color never --context=0 --max-columns=240 -- . $root > /dev/null 2> /dev/null
+        set --local t1 (date +%s%N)
+        set --local rg_ms (math "(round(($t1 - $t0) / 1000000))")
+
+        set --local total (math "$fd_ms + $rg_ms")
+
+        set rows "$total$tab$fd_ms$tab$rg_ms$tab""100$tab$root"
+
+        set --local threshold 5
+        set --local pending
+        for child in (fd --max-depth 1 --type d --absolute-path --color never --regex -- . $root 2> /dev/null)
+            set pending $pending (string replace --regex '/+$' '' -- $child)
+        end
+        while test (count $pending) -gt 0
+            set --local next
+            for d in $pending
+                set --local t0 (date +%s%N)
+                fd --regex --absolute-path --color never -- . $d > /dev/null 2> /dev/null
+                set --local t1 (date +%s%N)
+                set --local d_fd (math "(round(($t1 - $t0) / 1000000))")
+
+                set --local t0 (date +%s%N)
+                rg --no-binary -S --follow --no-heading --line-number --column --no-messages --color never --context=0 --max-columns=240 -- . $d > /dev/null 2> /dev/null
+                set --local t1 (date +%s%N)
+                set --local d_rg (math "(round(($t1 - $t0) / 1000000))")
+
+                set --local d_total (math "$d_fd + $d_rg")
+
+                set --local pct 0
+                if test "$total" -gt 0
+                    set pct (math "(round($d_total * 100 / $total))")
+                end
+
+                if test "$pct" -ge $threshold
+                    if test -n "$rows"
+                        set rows "$rows\n"
+                    end
+                    set rows "$rows$d_total$tab$d_fd$tab$d_rg$tab$pct$tab$d"
+
+                    for child in (fd --max-depth 1 --type d --absolute-path --color never --regex -- . $d 2> /dev/null)
+                        set next $next (string replace --regex '/+$' '' -- $child)
+                    end
+                end
+            end
+            set pending $next
+        end
+
+        echo "# "(date +%Y-%m-%dT%H:%M:%S)" root="$root >> $log_file
+        echo -e "$rows" | sort -t"$tab" -k1,1nr >> $log_file
+    end
+
     function __fzf_default_command
 
         set --local binary $argv[1]
         set --local query $argv[2]
 
-        set --local fd_output "$(fd --follow --hidden --ignore-file ~/.ignore --absolute-path --color never --regex -- "$query")"
+        set --local fd_output "$(fd --follow --ignore-file ~/.ignore --absolute-path --color never --regex -- "$query")"
         if test $binary = false
             set fd_output "$(echo -e $fd_output | xargs -d "\n" file --mime-type | grep -E 'text|json' | sed 's/:\s*\S*$//g')"
         end
@@ -19,7 +84,7 @@ if command -q fzf
                     set rg_glob_option $rg_glob_option --glob !$line
                 end
             end < ~/.ignore
-            set --local rg_output "$(rg $rg_glob_option --no-binary -S --follow --hidden --no-heading --line-number --column --no-messages --color never --context=0 --max-columns=240 -- "$query")"
+            set --local rg_output "$(rg $rg_glob_option --no-binary -S --follow --no-heading --line-number --column --no-messages --color never --context=0 --max-columns=240 -- "$query")"
             set rg_output "$(echo $rg_output | sed /WARNING/d)"
             set rg_output "$(string replace --all '\n' '' $rg_output | string replace --all '\r' '')"
 
@@ -103,7 +168,7 @@ if command -q fzf
     end
 
     function f
-        argparse micro= yazi= -- $argv
+        argparse micro= yazi= log -- $argv
         # exit if argparse failed because it found an option it didn't recognize - it will print an error
         or return
 
@@ -115,6 +180,10 @@ if command -q fzf
         set --local multi multi
         if set -ql _flag_yazi
             set multi no-multi
+        end
+
+        if set -ql _flag_log
+            __f_log_compute_time
         end
 
         set --local raw_infos "$(__fzf_proxy $binary -- $multi)"
