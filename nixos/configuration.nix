@@ -204,7 +204,6 @@ in
       ripgrep # fzf dependency
       rnr
       sbctl
-      slirp4netns
       starship
       swaybg
       swaynotificationcenter
